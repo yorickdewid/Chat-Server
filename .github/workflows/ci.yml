@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        cc: [gcc, clang]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build release and debug (-Werror)
+        run: |
+          make CC=${{ matrix.cc }} EXTRA_CFLAGS="-Werror" all
+          make CC=${{ matrix.cc }} EXTRA_CFLAGS="-Werror" debug
+
+      - name: Run integration tests
+        run: python3 tests/test_chat_server.py ./chat_server
+
+      - name: Build and test with ASan + UBSan
+        if: matrix.cc == 'gcc'
+        run: |
+          gcc -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Werror -g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer chat_server.c -o chat_server_asan
+          python3 tests/test_chat_server.py ./chat_server_asan
+
+      - name: Build and test with TSan
+        if: matrix.cc == 'gcc'
+        run: |
+          gcc -std=c11 -pthread -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wstrict-prototypes -Werror -g -O1 -fsanitize=thread -fno-omit-frame-pointer chat_server.c -o chat_server_tsan
+          python3 tests/test_chat_server.py ./chat_server_tsan
