@@ -21,3 +21,11 @@
 *.i*86
 *.x86_64
 *.hex
+chat_server
+chat_server_dbg
+chat_server_asan
+chat_server_tsan
+
+# Analysis and test caches
+*.plist
+__pycache__/
